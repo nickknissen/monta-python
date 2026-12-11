@@ -77,7 +77,7 @@ asyncio.run(main())
 
 - `async_get_charge_points(page, per_page)` - Retrieve all available charge points with pagination
 - `async_get_charge_point(charge_point_id)` - Get a specific charge point by ID with full details
-- `async_get_charges(charge_point_id, state, from_date, to_date, page, per_page)` - Get charges for a specific charge point
+- `async_get_charges(charge_point_id, state, active, from_date, to_date, page, per_page)` - Get charges, optionally for one charge point; `active=True` returns only charges in progress plus those completed in the last 15 minutes
 - `async_start_charge(charge_point_id)` - Start a charging session
 - `async_stop_charge(charge_id)` - Stop a charging session
 - `async_get_personal_wallet()` - Get personal wallet information

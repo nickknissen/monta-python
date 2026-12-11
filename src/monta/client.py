@@ -228,6 +228,7 @@ class MontaApiClient:
         self,
         charge_point_id: int | None = None,
         state: ChargeState | None = None,
+        active: bool | None = None,
         from_date: datetime | None = None,
         to_date: datetime | None = None,
         page: int = 0,
@@ -239,6 +240,9 @@ class MontaApiClient:
             charge_point_id: Optional ID of the charge point to filter by.
                            If not provided, retrieves charges for all charge points.
             state: Filter by charge state using ChargeState enum
+            active: When True, only charges still in progress plus charges
+                    completed in the last 15 minutes, so a poll for the current
+                    charge also sees it end. None or False applies no filter.
             from_date: Filter charges from this date (datetime object)
             to_date: Filter charges until this date (datetime object)
             page: The page number to retrieve (0-indexed). Defaults to 0.
@@ -254,6 +258,8 @@ class MontaApiClient:
             params.insert(0, f"chargePointId={charge_point_id}")
         if state is not None:
             params.append(f"state={state.value}")
+        if active:
+            params.append("active=true")
         if from_date is not None:
             # Convert to UTC and format as ISO8601 with Z suffix
             utc_from = from_date.astimezone(timezone.utc)

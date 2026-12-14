@@ -101,6 +101,7 @@ class Wallet:
     balance: Balance | None
     currency: Currency | None
     status: str = ""
+    owner_id: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Wallet:
@@ -108,6 +109,7 @@ class Wallet:
         return cls(
             id=data.get("id", 0),
             owner_type=data.get("ownerType", ""),
+            owner_id=data.get("ownerId"),
             balance=Balance.from_dict(data.get("balance")),
             currency=Currency.from_dict(data.get("currency")),
             status=data.get("status", ""),
@@ -349,7 +351,10 @@ class ChargePoint:
             type=data.get("type"),
             state=data.get("state"),
             visibility=data.get("visibility", ""),
-            max_kw=data.get("maxKw"),
+            # The API documents both spellings.
+            max_kw=(
+                data["maxKw"] if data.get("maxKw") is not None else data.get("maxKW")
+            ),
             note=data.get("note"),
             last_meter_reading_kwh=data.get("lastMeterReadingKwh"),
             brand_name=data.get("brandName"),
@@ -443,6 +448,7 @@ class TokenResponse:
     refresh_token: str
     refresh_token_expiration_date: datetime
     user_id: str | None = None
+    application_id: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TokenResponse:
@@ -457,6 +463,89 @@ class TokenResponse:
                 data["refreshTokenExpirationDate"]
             ),
             user_id=data.get("userId"),
+            application_id=data.get("applicationId"),
+        )
+
+
+class KwhConsumptionPeriod(int, Enum):
+    """Interval lengths, in seconds, a charge's kWh breakdown can use."""
+
+    FIVE_MINUTES = 300
+    TEN_MINUTES = 600
+    FIFTEEN_MINUTES = 900
+    THIRTY_MINUTES = 1800
+    ONE_HOUR = 3600
+
+
+@dataclass
+class KwhConsumption:
+    """Energy consumed during one interval of a charge."""
+
+    time: datetime | None
+    value: float | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> KwhConsumption:
+        """Create a KwhConsumption from a dictionary."""
+        return cls(
+            time=_parse_datetime(data.get("time")),
+            value=data.get("value"),
+        )
+
+
+@dataclass
+class ChargeKwhConsumption:
+    """A charge's consumption broken down into equal intervals.
+
+    Only charges on charge points connected to Monta over OCPP have one.
+    """
+
+    charge_id: int
+    consumption_period_size_in_seconds: int
+    kwh_consumption: list[KwhConsumption] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ChargeKwhConsumption:
+        """Create a ChargeKwhConsumption from a dictionary."""
+        return cls(
+            charge_id=data.get("chargeId", 0),
+            consumption_period_size_in_seconds=data.get(
+                "consumptionPeriodSizeInSeconds", 0
+            ),
+            kwh_consumption=[
+                KwhConsumption.from_dict(item)
+                for item in data.get("kwhConsumption") or []
+            ],
+        )
+
+
+@dataclass
+class Application:
+    """The API application the client id belongs to.
+
+    The API also returns the client secret; it is deliberately not kept, so
+    it cannot end up in a log or a repr.
+    """
+
+    id: int
+    name: str
+    client_id: str
+    scopes: list[str] = field(default_factory=list)
+    user_id: int | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Application:
+        """Create an Application from a dictionary."""
+        return cls(
+            id=data.get("id", 0),
+            name=data.get("name", ""),
+            client_id=data.get("clientId", ""),
+            scopes=list(data.get("scopes") or []),
+            user_id=data.get("userId"),
+            created_at=_parse_datetime(data.get("createdAt")),
+            updated_at=_parse_datetime(data.get("updatedAt")),
         )
 
 

@@ -27,9 +27,12 @@ from .exceptions import (
     MontaApiClientRateLimitError,
 )
 from .models import (
+    Application,
     Charge,
+    ChargeKwhConsumption,
     ChargePoint,
     ChargeState,
+    KwhConsumptionPeriod,
     TokenResponse,
     Wallet,
     WalletTransaction,
@@ -140,6 +143,23 @@ class MontaApiClient:
             )
 
         return token_response
+
+    async def async_get_auth_information(self) -> Application:
+        """Get the application the client id belongs to.
+
+        Its scopes say which endpoints the credentials may call, so a caller
+        can tell a user which permission is missing before a request fails.
+
+        Returns:
+            An Application object. The client secret the API also returns is
+            not kept.
+        """
+        response = await self._async_authorized_request(
+            method="get",
+            path="auth/me",
+        )
+
+        return Application.from_dict(response)
 
     async def async_get_charge_points(
         self, page: int = 0, per_page: int = 10
@@ -285,6 +305,50 @@ class MontaApiClient:
         charge_objects = [Charge.from_dict(charge) for charge in charges]
         return sorted(charge_objects, key=lambda charge: -charge.id)
 
+    async def async_get_charge(self, charge_id: int) -> Charge:
+        """Get a single charge by ID.
+
+        Args:
+            charge_id: The ID of the charge to retrieve.
+
+        Returns:
+            A Charge object.
+        """
+        response = await self._async_authorized_request(
+            method="get",
+            path=f"charges/{charge_id}",
+        )
+
+        return Charge.from_dict(response)
+
+    async def async_get_charge_kwh_consumption(
+        self,
+        charge_id: int,
+        period: KwhConsumptionPeriod = KwhConsumptionPeriod.ONE_HOUR,
+    ) -> ChargeKwhConsumption:
+        """Get a charge's kWh consumption broken down into intervals.
+
+        Only available for charges on charge points connected to Monta over
+        OCPP.
+
+        Args:
+            charge_id: The ID of the charge.
+            period: Length of each interval. Defaults to one hour.
+
+        Returns:
+            A ChargeKwhConsumption object, one entry per interval.
+        """
+        period = KwhConsumptionPeriod(period)
+        response = await self._async_authorized_request(
+            method="get",
+            path=(
+                f"charges/{charge_id}/kwh-consumption"
+                f"?consumptionPeriodSizeInSeconds={period.value}"
+            ),
+        )
+
+        return ChargeKwhConsumption.from_dict(response)
+
     async def async_start_charge(self, charge_point_id: int) -> Charge:
         """Start a charge on the specified charge point.
 
@@ -375,6 +439,24 @@ class MontaApiClient:
 
         transaction_objects = [WalletTransaction.from_dict(tx) for tx in transactions]
         return sorted(transaction_objects, key=lambda transaction: -transaction.id)
+
+    async def async_get_wallet_transaction(
+        self, transaction_id: int
+    ) -> WalletTransaction:
+        """Get a single wallet transaction by ID.
+
+        Args:
+            transaction_id: The ID of the transaction to retrieve.
+
+        Returns:
+            A WalletTransaction object.
+        """
+        response = await self._async_authorized_request(
+            method="get",
+            path=f"wallet-transactions/{transaction_id}",
+        )
+
+        return WalletTransaction.from_dict(response)
 
     async def async_get_personal_wallet(self) -> Wallet:
         """Retrieve personal wallet information.

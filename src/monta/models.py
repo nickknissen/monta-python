@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
+
+from .exceptions import MontaApiClientError
 
 
 class ChargeState(str, Enum):
@@ -316,9 +318,9 @@ class ChargePoint:
 
     id: int
     visibility: str
-    created_at: datetime
-    updated_at: datetime
-    location: Location
+    created_at: datetime | None
+    updated_at: datetime | None
+    location: Location | None
     connectors: list[Connector]
     name: str | None = None
     serial_number: str | None = None
@@ -455,12 +457,12 @@ class TokenResponse:
         """Create a TokenResponse from a dictionary."""
         return cls(
             access_token=data["accessToken"],
-            access_token_expiration_date=_parse_datetime(
-                data["accessTokenExpirationDate"]
+            access_token_expiration_date=_require_datetime(
+                data, "accessTokenExpirationDate"
             ),
             refresh_token=data["refreshToken"],
-            refresh_token_expiration_date=_parse_datetime(
-                data["refreshTokenExpirationDate"]
+            refresh_token_expiration_date=_require_datetime(
+                data, "refreshTokenExpirationDate"
             ),
             user_id=data.get("userId"),
             application_id=data.get("applicationId"),
@@ -549,6 +551,19 @@ class Application:
         )
 
 
+def _require_datetime(data: dict[str, Any], key: str) -> datetime:
+    """Parse a datetime the response cannot do without.
+
+    A token whose expiry is unknown cannot be refreshed on time, so an
+    unreadable one is an API error rather than a value to carry on with.
+    """
+    parsed = _parse_datetime(data.get(key))
+    if parsed is None:
+        msg = f"The API answered without a readable {key}"
+        raise MontaApiClientError(msg)
+    return parsed
+
+
 def _parse_datetime(date_string: str | None) -> datetime | None:
     """Parse a datetime string to a datetime object.
 
@@ -563,10 +578,10 @@ def _parse_datetime(date_string: str | None) -> datetime | None:
     # Parse ISO 8601 format
     try:
         # Try parsing with timezone info
-        dt = datetime.fromisoformat(date_string.replace('Z', '+00:00'))
+        dt = datetime.fromisoformat(date_string)
         # Ensure it's in UTC
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         return dt
     except (ValueError, AttributeError):
         return None

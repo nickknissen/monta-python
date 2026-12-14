@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
+import aiohttp
 import pytest
 
 from monta import MontaApiClient, TokenStorage
@@ -13,7 +14,7 @@ from monta import MontaApiClient, TokenStorage
 
 def iso(offset: timedelta) -> str:
     """Return an ISO 8601 timestamp the given distance from now."""
-    return (datetime.now(timezone.utc) + offset).isoformat()
+    return (datetime.now(UTC) + offset).isoformat()
 
 
 def token_payload(
@@ -115,7 +116,7 @@ class FakeSession:
         method: str,
         url: str,
         headers: dict[str, str] | None = None,
-        json: dict | None = None,  # noqa: A002
+        json: dict | None = None,
     ) -> FakeResponse:
         """Return the next scripted response for the requested path."""
         path = url.split("/api/v1/", 1)[1]
@@ -139,7 +140,7 @@ class FakeSession:
 
 
 @pytest.fixture
-def build_client():  # noqa: ANN201
+def build_client():
     """Return a factory building a client over a scripted session."""
 
     def build(
@@ -151,7 +152,8 @@ def build_client():  # noqa: ANN201
         client = MontaApiClient(
             client_id="client-id",
             client_secret="client-secret",
-            session=session,  # type: ignore[arg-type]
+            # Stands in for the parts of a ClientSession the client uses.
+            session=cast(aiohttp.ClientSession, session),
             token_storage=token_storage,
         )
         return client, session

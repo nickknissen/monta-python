@@ -6,7 +6,7 @@ import asyncio
 import logging
 import socket
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiohttp
@@ -282,11 +282,11 @@ class MontaApiClient:
             params.append("active=true")
         if from_date is not None:
             # Convert to UTC and format as ISO8601 with Z suffix
-            utc_from = from_date.astimezone(timezone.utc)
+            utc_from = from_date.astimezone(UTC)
             params.append(f"fromDate={utc_from.strftime('%Y-%m-%dT%H:%M:%SZ')}")
         if to_date is not None:
             # Convert to UTC and format as ISO8601 with Z suffix
-            utc_to = to_date.astimezone(timezone.utc)
+            utc_to = to_date.astimezone(UTC)
             params.append(f"toDate={utc_to.strftime('%Y-%m-%dT%H:%M:%SZ')}")
 
         query_string = "&".join(params)
@@ -417,11 +417,11 @@ class MontaApiClient:
             params.append(f"state={state.value}")
         if from_date is not None:
             # Convert to UTC and format as ISO8601 with Z suffix
-            utc_from = from_date.astimezone(timezone.utc)
+            utc_from = from_date.astimezone(UTC)
             params.append(f"fromDate={utc_from.strftime('%Y-%m-%dT%H:%M:%SZ')}")
         if to_date is not None:
             # Convert to UTC and format as ISO8601 with Z suffix
-            utc_to = to_date.astimezone(timezone.utc)
+            utc_to = to_date.astimezone(UTC)
             params.append(f"toDate={utc_to.strftime('%Y-%m-%dT%H:%M:%SZ')}")
 
         query_string = "&".join(params)
@@ -705,7 +705,7 @@ class MontaApiClient:
 
                 return response_json
 
-        except asyncio.TimeoutError as exception:
+        except TimeoutError as exception:
             raise MontaApiClientCommunicationError(
                 "Timeout error fetching information",
             ) from exception
@@ -815,7 +815,7 @@ class MontaApiClient:
             seconds=PREEMPTIVE_REFRESH_TTL_IN_SECONDS
         )
 
-        return datetime.now(timezone.utc) < preemptive_expire_time
+        return datetime.now(UTC) < preemptive_expire_time
 
     def _is_refresh_token_valid(self, token_data: dict[str, Any] | None) -> bool:
         """Check if the refresh token is still valid."""
@@ -833,4 +833,4 @@ class MontaApiClient:
             seconds=PREEMPTIVE_REFRESH_TTL_IN_SECONDS
         )
 
-        return datetime.now(timezone.utc) < preemptive_expire_time
+        return datetime.now(UTC) < preemptive_expire_time

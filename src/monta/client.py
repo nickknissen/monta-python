@@ -232,6 +232,7 @@ class MontaApiClient:
         to_date: datetime | None = None,
         page: int = 0,
         per_page: int = 10,
+        active: bool | None = None,
     ) -> list[Charge]:
         """Retrieve a list of charges.
 
@@ -243,6 +244,9 @@ class MontaApiClient:
             to_date: Filter charges until this date (datetime object)
             page: The page number to retrieve (0-indexed). Defaults to 0.
             per_page: The number of charges per page. Defaults to 10.
+            active: When True, only charges still in progress plus charges
+                    completed in the last 15 minutes, so a poll for the current
+                    charge also sees it end. None or False applies no filter.
 
         Returns:
             A list of Charge objects, sorted by ID (most recent first).
@@ -254,6 +258,8 @@ class MontaApiClient:
             params.insert(0, f"chargePointId={charge_point_id}")
         if state is not None:
             params.append(f"state={state.value}")
+        if active:
+            params.append("active=true")
         if from_date is not None:
             # Convert to UTC and format as ISO8601 with Z suffix
             utc_from = from_date.astimezone(timezone.utc)

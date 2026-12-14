@@ -78,10 +78,14 @@ asyncio.run(main())
 - `async_get_charge_points(page, per_page)` - Retrieve all available charge points with pagination
 - `async_get_charge_point(charge_point_id)` - Get a specific charge point by ID with full details
 - `async_get_charges(charge_point_id, state, from_date, to_date, page, per_page, active)` - Get charges, optionally for one charge point; `active=True` returns only charges in progress plus those completed in the last 15 minutes
+- `async_get_charge(charge_id)` - Get a specific charge by ID
+- `async_get_charge_kwh_consumption(charge_id, period)` - Get a charge's kWh consumption per interval of 5, 10, 15, 30 or 60 minutes (`KwhConsumptionPeriod`, default one hour); only for charge points connected to Monta over OCPP
 - `async_start_charge(charge_point_id)` - Start a charging session
 - `async_stop_charge(charge_id)` - Stop a charging session
 - `async_get_personal_wallet()` - Get personal wallet information
 - `async_get_wallet_transactions(state, from_date, to_date, page, per_page)` - Retrieve wallet transactions
+- `async_get_wallet_transaction(transaction_id)` - Get a specific wallet transaction by ID
+- `async_get_auth_information()` - Get the API application the credentials belong to, including its scopes
 
 ## License
 

@@ -228,11 +228,11 @@ class MontaApiClient:
         self,
         charge_point_id: int | None = None,
         state: ChargeState | None = None,
-        active: bool | None = None,
         from_date: datetime | None = None,
         to_date: datetime | None = None,
         page: int = 0,
         per_page: int = 10,
+        active: bool | None = None,
     ) -> list[Charge]:
         """Retrieve a list of charges.
 
@@ -240,13 +240,13 @@ class MontaApiClient:
             charge_point_id: Optional ID of the charge point to filter by.
                            If not provided, retrieves charges for all charge points.
             state: Filter by charge state using ChargeState enum
-            active: When True, only charges still in progress plus charges
-                    completed in the last 15 minutes, so a poll for the current
-                    charge also sees it end. None or False applies no filter.
             from_date: Filter charges from this date (datetime object)
             to_date: Filter charges until this date (datetime object)
             page: The page number to retrieve (0-indexed). Defaults to 0.
             per_page: The number of charges per page. Defaults to 10.
+            active: When True, only charges still in progress plus charges
+                    completed in the last 15 minutes, so a poll for the current
+                    charge also sees it end. None or False applies no filter.
 
         Returns:
             A list of Charge objects, sorted by ID (most recent first).

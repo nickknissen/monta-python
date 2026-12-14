@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -11,6 +11,7 @@ from monta import (
     ChargePoint,
     KwhConsumption,
     KwhConsumptionPeriod,
+    MontaApiClientError,
     TokenResponse,
     Wallet,
 )
@@ -107,8 +108,8 @@ async def test_get_charge_kwh_consumption(build_client, period, expected) -> Non
     assert result.charge_id == 5
     assert result.consumption_period_size_in_seconds == expected
     assert result.kwh_consumption == [
-        KwhConsumption(datetime(2026, 12, 1, 15, tzinfo=timezone.utc), 1.5),
-        KwhConsumption(datetime(2026, 12, 1, 16, tzinfo=timezone.utc), None),
+        KwhConsumption(datetime(2026, 12, 1, 15, tzinfo=UTC), 1.5),
+        KwhConsumption(datetime(2026, 12, 1, 16, tzinfo=UTC), None),
     ]
 
 
@@ -165,8 +166,8 @@ async def test_get_auth_information_keeps_scopes_but_not_the_secret(
         client_id="client-id",
         scopes=["charge-points", "charge-transactions"],
         user_id=42,
-        created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        updated_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        updated_at=datetime(2026, 1, 2, tzinfo=UTC),
     )
     assert "s3cret" not in repr(application)
 
@@ -184,6 +185,14 @@ def test_token_response_reads_the_application_and_keeps_the_user_id() -> None:
 
     assert token.application_id == 3
     assert token.user_id == "user-1"
+
+
+@pytest.mark.parametrize("key", ["accessTokenExpirationDate", "refreshTokenExpirationDate"])
+@pytest.mark.parametrize("value", [None, "not a date"])
+def test_token_response_without_a_readable_expiry_is_an_api_error(key, value) -> None:
+    """A token that cannot say when it expires cannot be refreshed on time."""
+    with pytest.raises(MontaApiClientError, match=key):
+        TokenResponse.from_dict({**token_payload("1"), key: value})
 
 
 @pytest.mark.parametrize(

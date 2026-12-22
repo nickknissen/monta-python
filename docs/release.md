@@ -21,6 +21,7 @@ This project is published through GitHub Releases.
 4. Publish the release.
 
 GitHub Actions will then:
+- run lint and tests, stopping if they fail
 - build the package
 - publish it to PyPI
 
@@ -43,6 +44,7 @@ GitHub Actions will then:
 4. Publish the release.
 
 GitHub Actions will then:
+- run lint and tests, stopping if they fail
 - build the package
 - publish it to TestPyPI
 
